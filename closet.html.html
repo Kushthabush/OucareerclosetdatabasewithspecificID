@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Clothing Inventory + QR Codes</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background-color: #f4f4f9;
+      margin: 0;
+      padding: 0;
+    }
+
+    .container {
+      max-width: 1000px;
+      margin: 0 auto;
+      padding: 20px;
+    }
+
+    h1 {
+      text-align: center;
+      margin-bottom: 10px;
+    }
+
+    h2 {
+      margin-top: 30px;
+      margin-bottom: 10px;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+    }
+
+    label {
+      font-size: 0.9rem;
+      margin-bottom: 4px;
+    }
+
+    input[type="text"],
+    textarea {
+      padding: 6px;
+      border-radius: 4px;
+      border: 1px solid #ccc;
+      font-size: 0.9rem;
+    }
+
+    textarea {
+      resize: vertical;
+      min-height: 40px;
+    }
+
+    .buttons-row {
+      margin-top: 10px;
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    button {
+      padding: 8px 14px;
+      border-radius: 4px;
+      border: none;
+      cursor: pointer;
+      font-size: 0.9rem;
+    }
+
+    button.primary {
+      background-color: #007bff;
+      color: white;
+    }
+
+    button.danger {
+      background-color: #dc3545;
+      color: white;
+    }
+
+    button.small {
+      padding: 4px 8px;
+      font-size: 0.8rem;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 10px;
+      background-color: white;
+    }
+
+    th,
+    td {
+      border: 1px solid #ddd;
+      padding: 8px;
+      font-size: 0.9rem;
+      text-align: left;
+    }
+
+    th {
+      background-color: #f0f0f0;
+    }
+
+    .help-text {
+      font-size: 0.85rem;
+      color: #555;
+      margin-top: 5px;
+    }
+
+    .qr-section {
+      margin-top: 20px;
+      padding: 10px;
+      background-color: #ffffff;
+      border-radius: 6px;
+      border: 1px solid #ddd;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 10px;
+    }
+
+    .qr-preview {
+      display: flex;
+      align-items: center;
+      gap: 15px;
+      flex-wrap: wrap;
+    }
+
+    #qrContainer {
+      border: 1px solid #ccc;
+      padding: 4px;
+      min-width: 200px;
+      min-height: 200px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background-color: #fff;
+    }
+
+    .no-items {
+      font-size: 0.9rem;
+      color: #777;
+      margin-top: 5px;
+    }
+
+    /* View mode styling (when opened from QR link) */
+    .view-card {
+      max-width: 600px;
+      margin: 40px auto;
+      padding: 20px;
+      background-color: #ffffff;
+      border-radius: 8px;
+      border: 1px solid #ddd;
+    }
+
+    .view-field {
+      margin-bottom: 10px;
+    }
+
+    .view-label {
+      font-weight: bold;
+      display: inline-block;
+      width: 90px;
+    }
+
+    .view-value {
+      color: #333;
+    }
+
+    .view-note {
+      font-size: 0.85rem;
+      color: #777;
+      margin-top: 15px;
+      text-align: center;
+    }
+  </style>
+
+  <!-- QRCode.js library -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+</head>
+<body>
+  <!-- INVENTORY MODE (desktop editing) -->
+  <div id="appInventory" class="container" style="display:none;">
+    <h1>Clothing Inventory + QR Codes</h1>
+
+    <!-- Add New Item Section -->
+    <h2>Add New Item</h2>
+    <div class="form-grid">
+      <div class="form-group">
+        <label for="itemName">Item Name *</label>
+        <input type="text" id="itemName" placeholder="e.g. Black Hoodie" />
+      </div>
+      <div class="form-group">
+        <label for="category">Category</label>
+        <input type="text" id="category" placeholder="e.g. Sweatshirt" />
+      </div>
+      <div class="form-group">
+        <label for="size">Size</label>
+        <input type="text" id="size" placeholder="e.g. M" />
+      </div>
+      <div class="form-group">
+        <label for="color">Color</label>
+        <input type="text" id="color" placeholder="e.g. Black" />
+      </div>
+      <div class="form-group">
+        <label for="location">Location</label>
+        <input type="text" id="location" placeholder="e.g. Rack A - Bin 2" />
+      </div>
+      <div class="form-group">
+        <label for="notes">ID</label>
+        <textarea id="notes" placeholder="Specific id..."></textarea>
+      </div>
+    </div>
+
+    <div class="buttons-row">
+      <button class="primary" id="addItemBtn">Add Item to Database</button>
+      <!-- per-item delete only, no clear-all -->
+    </div>
+
+    <!-- Current Items Section -->
+    <h2>Current Items</h2>
+    <div class="help-text">
+      Click <strong>"QR"</strong> for any item to generate a QR code.
+      When you scan it with your phone, it will open this page showing that
+      item's details. Items are saved in this browser using
+      <strong>localStorage</strong>.
+    </div>
+
+    <table>
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Item</th>
+          <th>Category</th>
+          <th>Size</th>
+          <th>Color</th>
+          <th>Location</th>
+          <th>ID</th>
+          <th>QR</th>
+          <th>Delete</th>
+        </tr>
+      </thead>
+      <tbody id="itemsTableBody">
+        <!-- Rows inserted by JavaScript -->
+      </tbody>
+    </table>
+    <div id="noItemsMessage" class="no-items" style="display:none;">
+      No items yet. Add something above to get started.
+    </div>
+
+    <!-- QR Code Preview Section -->
+    <div class="qr-section">
+      <strong>QR Code Preview</strong>
+      <div class="qr-preview">
+        <div id="qrContainer">
+          <span style="font-size: 0.8rem; color: #777;">QR will appear here</span>
+        </div>
+        <div id="qrText" class="help-text">
+          Click "QR" on a row to generate a QR code for that item.
+          Scan it to open this page with that item's info.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- VIEW MODE (when opened from QR on phone) -->
+  <div id="appView" style="display:none;">
+    <div class="view-card">
+      <h1 style="text-align:center; margin-bottom:20px;">Item Details</h1>
+
+      <div class="view-field">
+        <span class="view-label">Item:</span>
+        <span class="view-value" id="viewName"></span>
+      </div>
+      <div class="view-field">
+        <span class="view-label">Category:</span>
+        <span class="view-value" id="viewCategory"></span>
+      </div>
+      <div class="view-field">
+        <span class="view-label">Size:</span>
+        <span class="view-value" id="viewSize"></span>
+      </div>
+      <div class="view-field">
+        <span class="view-label">Color:</span>
+        <span class="view-value" id="viewColor"></span>
+      </div>
+      <div class="view-field">
+        <span class="view-label">Location:</span>
+        <span class="view-value" id="viewLocation"></span>
+      </div>
+      <div class="view-field">
+        <span class="view-label">Notes:</span>
+        <span class="view-value" id="viewNotes"></span>
+      </div>
+
+      <div class="view-note">
+        This page was opened from a QR code.<br>
+        You can close it when you’re done.
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "clothingInventoryItems";
+    let qrInstance = null;
+
+    // ---------- COMMON HELPERS ----------
+    function getQueryParams() {
+      return new URLSearchParams(window.location.search);
+    }
+
+    function setText(id, value) {
+      const el = document.getElementById(id);
+      if (el) el.textContent = value || "";
+    }
+
+    // ---------- INVENTORY MODE (desktop) ----------
+    function loadItems() {
+      const stored = localStorage.getItem(STORAGE_KEY);
+      try {
+        return stored ? JSON.parse(stored) : [];
+      } catch (e) {
+        console.error("Error parsing stored items:", e);
+        return [];
+      }
+    }
+
+    function saveItems(items) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+    }
+
+    function buildItemUrl(item) {
+      // URL points to this same page, but with view=1 and item data
+      const baseUrl = window.location.origin + window.location.pathname;
+      const params = new URLSearchParams({
+        view: "1",
+        name: item.name,
+        category: item.category || "",
+        size: item.size || "",
+        color: item.color || "",
+        location: item.location || "",
+        notes: item.notes || ""
+      });
+      return baseUrl + "?" + params.toString();
+    }
+
+    function renderItems() {
+      const items = loadItems();
+      const tbody = document.getElementById("itemsTableBody");
+      const noItemsMessage = document.getElementById("noItemsMessage");
+
+      tbody.innerHTML = "";
+
+      if (items.length === 0) {
+        noItemsMessage.style.display = "block";
+        return;
+      } else {
+        noItemsMessage.style.display = "none";
+      }
+
+      items.forEach((item, index) => {
+        const tr = document.createElement("tr");
+
+        tr.innerHTML = `
+          <td>${index + 1}</td>
+          <td>${item.name}</td>
+          <td>${item.category || ""}</td>
+          <td>${item.size || ""}</td>
+          <td>${item.color || ""}</td>
+          <td>${item.location || ""}</td>
+          <td>${item.notes || ""}</td>
+          <td>
+            <button class="small" onclick="showQRCode(${index})">QR</button>
+          </td>
+          <td>
+            <button class="small danger" onclick="deleteItem(${index})">Delete</button>
+          </td>
+        `;
+
+        tbody.appendChild(tr);
+      });
+    }
+
+    function addItem() {
+      const nameInput = document.getElementById("itemName");
+      const categoryInput = document.getElementById("category");
+      const sizeInput = document.getElementById("size");
+      const colorInput = document.getElementById("color");
+      const locationInput = document.getElementById("location");
+      const notesInput = document.getElementById("notes");
+
+      const name = nameInput.value.trim();
+      const category = categoryInput.value.trim();
+      const size = sizeInput.value.trim();
+      const color = colorInput.value.trim();
+      const location = locationInput.value.trim();
+      const notes = notesInput.value.trim();
+
+      if (!name) {
+        alert("Item Name is required.");
+        return;
+      }
+
+      const items = loadItems();
+      items.push({ name, category, size, color, location, ID });
+      saveItems(items);
+      renderItems();
+
+      nameInput.value = "";
+      categoryInput.value = "";
+      sizeInput.value = "";
+      colorInput.value = "";
+      locationInput.value = "";
+      notesInput.value = "";
+    }
+
+    function deleteItem(index) {
+      const items = loadItems();
+      if (index < 0 || index >= items.length) return;
+
+      const confirmDelete = confirm(
+        `Delete "${items[index].name}" from the database?`
+      );
+      if (!confirmDelete) return;
+
+      items.splice(index, 1);
+      saveItems(items);
+      renderItems();
+
+      const qrContainer = document.getElementById("qrContainer");
+      const qrText = document.getElementById("qrText");
+      qrContainer.innerHTML =
+        '<span style="font-size: 0.8rem; color: #777;">QR will appear here</span>';
+      qrText.textContent =
+        'Click "QR" on a row to generate a QR code for that item. Scan it to open this page with that item\'s info.';
+      qrInstance = null;
+    }
+
+    function showQRCode(index) {
+      const items = loadItems();
+      if (index < 0 || index >= items.length) return;
+
+      const item = items[index];
+      const url = buildItemUrl(item); // URL instead of plain text
+
+      const qrContainer = document.getElementById("qrContainer");
+      const qrText = document.getElementById("qrText");
+
+      qrContainer.innerHTML = "";
+
+      qrInstance = new QRCode(qrContainer, {
+        text: url,
+        width: 200,
+        height: 200,
+      });
+
+      qrText.textContent = `QR code for: "${item.name}" (opens this page with details)`;
+    }
+
+    // ---------- VIEW MODE (phone after scanning) ----------
+    function initViewMode(params) {
+      document.getElementById("appInventory").style.display = "none";
+      document.getElementById("appView").style.display = "block";
+
+      setText("viewName", params.get("name"));
+      setText("viewCategory", params.get("category"));
+      setText("viewSize", params.get("size"));
+      setText("viewColor", params.get("color"));
+      setText("viewLocation", params.get("location"));
+      setText("viewNotes", params.get("notes"));
+    }
+
+    function initInventoryMode() {
+      document.getElementById("appView").style.display = "none";
+      document.getElementById("appInventory").style.display = "block";
+
+      document.getElementById("addItemBtn").addEventListener("click", addItem);
+      window.showQRCode = showQRCode;
+      window.deleteItem = deleteItem;
+
+      renderItems();
+    }
+
+    // ---------- BOOTSTRAP ----------
+    (function () {
+      const params = getQueryParams();
+      const view = params.get("view");
+
+      if (view === "1") {
+        // Opened from QR link
+        initViewMode(params);
+      } else {
+        // Normal inventory page
+        initInventoryMode();
+      }
+    })();
+  </script>
+</body>
+</html>
